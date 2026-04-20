@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>SMCS — Admin Panel</title>
+<link rel="stylesheet" href="/css/main.css"/>
+<style>
+.admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+.section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;}
+.section-head h2{font-family:'Playfair Display',serif;font-size:1.2rem;color:var(--navy);}
+.sys-stat{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid rgba(0,0,0,0.05);}
+.sys-stat:last-child{border-bottom:none;}
+.sys-key{font-size:0.85rem;color:var(--muted);}
+.sys-val{font-size:0.85rem;font-weight:600;color:var(--navy);}
+.user-row-admin{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid rgba(0,0,0,0.05);}
+.user-row-admin:last-child{border-bottom:none;}
+</style>
+</head>
+<body>
+<div class="sidebar"></div>
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-title">Admin Panel</div>
+    <div class="topbar-right">
+      <span style="font-size:0.8rem;background:rgba(45,122,79,0.1);color:#2d7a4f;padding:5px 12px;border-radius:20px;font-weight:600">⚙️ Admin Mode</span>
+    </div>
+  </div>
+  <div class="page-content">
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-icon blue">👥</div><div><div class="stat-val" id="total-users">-</div><div class="stat-label">Total Users</div></div></div>
+      <div class="stat-card"><div class="stat-icon brown">🎯</div><div><div class="stat-val" id="total-missions">-</div><div class="stat-label">Total Missions</div></div></div>
+      <div class="stat-card"><div class="stat-icon red">🚨</div><div><div class="stat-val" id="total-sos">-</div><div class="stat-label">SOS Alerts</div></div></div>
+      <div class="stat-card"><div class="stat-icon green">💬</div><div><div class="stat-val" id="total-msgs">-</div><div class="stat-label">Messages</div></div></div>
+    </div>
+    <div class="admin-grid">
+      <div class="card">
+        <div class="card-header"><span class="card-title">👥 All Users</span></div>
+        <div class="card-body" id="users-panel"><div style="color:var(--muted)">Loading...</div></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">⚙️ System Status</span></div>
+        <div class="card-body">
+          <div class="sys-stat"><span class="sys-key">Server Status</span><span class="sys-val" style="color:#2d7a4f">🟢 Online</span></div>
+          <div class="sys-stat"><span class="sys-key">Encryption</span><span class="sys-val">AES-256 / RSA-2048</span></div>
+          <div class="sys-stat"><span class="sys-key">Offline Queue</span><span class="sys-val" id="queue-count">-</span></div>
+          <div class="sys-stat"><span class="sys-key">Network</span><span class="sys-val" id="net-status">-</span></div>
+          <div class="sys-stat"><span class="sys-key">Database</span><span class="sys-val">In-Memory (Demo)</span></div>
+          <div class="sys-stat"><span class="sys-key">Socket.IO</span><span class="sys-val" style="color:#2d7a4f">Connected</span></div>
+          <div class="sys-stat"><span class="sys-key">Version</span><span class="sys-val">SMCS v1.0.0</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">🚨 SOS Alerts</span></div>
+        <div class="card-body" id="sos-panel"><div style="color:var(--muted)">Loading...</div></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">🎯 Mission Summary</span></div>
+        <div class="card-body" id="missions-panel"><div style="color:var(--muted)">Loading...</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="network-banner"></div>
+<button class="helpbot-btn" id="helpbot-btn">💬</button>
+<div class="helpbot-panel" id="helpbot-panel">
+  <div class="helpbot-header"><div class="helpbot-header-icon">🤖</div><div><h4>SMCS Assistant</h4><p>Admin support</p></div></div>
+  <div class="helpbot-messages" id="helpbot-messages"><div class="bot-msg">Hello Admin! Ask me about roles, users, or system features.</div></div>
+  <div class="helpbot-chips"><div class="chip">Roles</div><div class="chip">Encryption</div><div class="chip">Offline mode</div></div>
+  <div class="helpbot-input-wrap"><input class="helpbot-input" id="helpbot-input" placeholder="Ask..."/><button class="helpbot-send" id="helpbot-send">Send</button></div>
+</div>
+<script src="/socket.io/socket.io.js"></script>
+<script src="/js/app.js"></script>
+<script>
+let user = null;
+async function init() {
+  user = await requireAuth(['admin']);
+  if (!user) return;
+  renderSidebar(user, 'admin');
+  initSocket(user.id);
+  setupNetworkWatcher();
+  loadData();
+  document.getElementById('net-status').textContent = navigator.onLine ? '🟢 Online' : '🔴 Offline';
+  document.getElementById('queue-count').textContent = JSON.parse(localStorage.getItem('smcs_offline_queue')||'[]').length + ' queued';
+}
+
+async function loadData() {
+  try {
+    const users = await apiFetch('/api/users');
+    const allUsers = [user, ...users];
+    document.getElementById('total-users').textContent = allUsers.length;
+    document.getElementById('users-panel').innerHTML = allUsers.map(u => `
+      <div class="user-row-admin">
+        <div class="avatar avatar-sm ${u.role}">${u.avatar||u.name[0]}</div>
+        <div style="flex:1">
+          <div style="font-weight:600;font-size:0.86rem;color:var(--navy)">${u.name}</div>
+          <div style="font-size:0.75rem;color:var(--muted)">${u.username} · ${u.unit||'—'}</div>
+        </div>
+        <span class="badge badge-${u.status==='online'?'active':'completed'}">${u.status||'offline'}</span>
+        <span class="badge badge-${u.role==='commander'?'high':u.role==='admin'?'high':'pending'}" style="text-transform:capitalize">${u.role}</span>
+      </div>`).join('');
+  } catch {}
+  try {
+    const missions = await apiFetch('/api/missions');
+    document.getElementById('total-missions').textContent = missions.length;
+    const active = missions.filter(m=>m.status==='active').length;
+    const pending = missions.filter(m=>m.status==='pending').length;
+    const done = missions.filter(m=>m.status==='completed').length;
+    document.getElementById('missions-panel').innerHTML = `
+      <div class="sys-stat"><span class="sys-key">Total</span><span class="sys-val">${missions.length}</span></div>
+      <div class="sys-stat"><span class="sys-key">Active</span><span class="sys-val" style="color:#2d7a4f">${active}</span></div>
+      <div class="sys-stat"><span class="sys-key">Pending</span><span class="sys-val" style="color:#b8860b">${pending}</span></div>
+      <div class="sys-stat"><span class="sys-key">Completed</span><span class="sys-val">${done}</span></div>
+      ${missions.slice(0,3).map(m=>`<div class="sys-stat"><span class="sys-key">${m.title}</span><span class="badge badge-${m.status}">${m.status}</span></div>`).join('')}`;
+  } catch {}
+  try {
+    const sos = await apiFetch('/api/sos');
+    document.getElementById('total-sos').textContent = sos.filter(s=>!s.resolved).length;
+    document.getElementById('total-msgs').textContent = '—';
+    document.getElementById('sos-panel').innerHTML = sos.length ? sos.map(s=>`
+      <div style="padding:10px 0;border-bottom:1px solid rgba(0,0,0,0.05)">
+        <div style="font-weight:600;font-size:0.86rem;color:${s.resolved?'#aaa':'var(--danger)'}">🚨 ${s.senderName}</div>
+        <div style="font-size:0.78rem;color:var(--muted)">📍 ${s.location} · ${new Date(s.timestamp).toLocaleString()}</div>
+        <div style="font-size:0.75rem;margin-top:3px">${s.resolved?'<span style="color:#2d7a4f">✅ Resolved</span>':'<span style="color:var(--danger)">⚠️ Active</span>'}</div>
+      </div>`).join('') : '<div style="color:var(--muted);font-size:0.86rem">No SOS alerts</div>';
+  } catch {}
+}
+init();
+</script>
+</body>
+</html>

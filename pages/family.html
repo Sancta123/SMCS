@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>SMCS — Family Portal</title>
+<link rel="stylesheet" href="/css/main.css"/>
+</head>
+<body>
+<div class="sidebar"></div>
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-title">Family Portal</div>
+    <div class="topbar-right"><span style="font-size:0.8rem;background:rgba(45,122,79,0.1);color:#2d7a4f;padding:5px 12px;border-radius:20px;font-weight:600">🔐 Secure Channel</span></div>
+  </div>
+  <div class="page-content">
+    <div style="background:linear-gradient(135deg,#2d7a4f,#1a5c38);border-radius:14px;padding:28px;color:#fff;margin-bottom:24px;">
+      <h2 style="font-family:'Playfair Display',serif;font-size:1.5rem;margin-bottom:6px">Family Communication Portal</h2>
+      <p style="color:rgba(255,255,255,0.7);font-size:0.9rem">Your secure, private channel to stay connected with your soldier. No operational data is shared here.</p>
+    </div>
+    <div class="stats-grid" style="grid-template-columns:repeat(3,1fr)">
+      <div class="stat-card"><div class="stat-icon green">🔐</div><div><div class="stat-val">Active</div><div class="stat-label">Encryption</div></div></div>
+      <div class="stat-card"><div class="stat-icon blue">💬</div><div><div class="stat-val" id="msg-count">-</div><div class="stat-label">Messages</div></div></div>
+      <div class="stat-card"><div class="stat-icon brown">📡</div><div><div class="stat-val" id="net-stat">-</div><div class="stat-label">Connection</div></div></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">Message Your Soldier</span><span style="font-size:0.78rem;color:var(--muted)">All messages are end-to-end encrypted</span></div>
+      <div class="card-body">
+        <p style="font-size:0.88rem;color:var(--muted);margin-bottom:16px">Select a soldier from your contacts in the <a href="/chat" style="color:var(--brown);font-weight:600">Messages section</a> to start a conversation.</p>
+        <a href="/chat" class="topbar-btn btn-navy" style="display:inline-flex;align-items:center;gap:8px;text-decoration:none;padding:12px 24px;border-radius:9px;font-size:0.9rem;font-weight:600">💬 Go to Messages</a>
+      </div>
+    </div>
+    <div style="margin-top:20px;padding:20px;background:rgba(45,122,79,0.06);border:1px solid rgba(45,122,79,0.15);border-radius:12px;">
+      <h4 style="color:#2d7a4f;margin-bottom:10px">🛡️ Your Privacy is Protected</h4>
+      <p style="font-size:0.86rem;color:var(--muted);line-height:1.7">The Family Portal is a completely sandboxed environment. You cannot access any operational, mission, or tactical information. All your conversations are encrypted and private.</p>
+    </div>
+  </div>
+</div>
+<div class="network-banner"></div>
+<button class="helpbot-btn" id="helpbot-btn">💬</button>
+<div class="helpbot-panel" id="helpbot-panel">
+  <div class="helpbot-header"><div class="helpbot-header-icon">🤖</div><div><h4>SMCS Assistant</h4><p>Family support</p></div></div>
+  <div class="helpbot-messages" id="helpbot-messages"><div class="bot-msg">Hello! I can help you communicate securely with your soldier. Ask me anything.</div></div>
+  <div class="helpbot-chips"><div class="chip">How to send message</div><div class="chip">Offline mode</div><div class="chip">Privacy</div></div>
+  <div class="helpbot-input-wrap"><input class="helpbot-input" id="helpbot-input" placeholder="Ask..."/><button class="helpbot-send" id="helpbot-send">Send</button></div>
+</div>
+<script src="/socket.io/socket.io.js"></script>
+<script src="/js/app.js"></script>
+<script>
+async function init() {
+  const user = await requireAuth(['family']);
+  if (!user) return;
+  renderSidebar(user, 'dashboard');
+  initSocket(user.id);
+  setupNetworkWatcher();
+  document.getElementById('net-stat').textContent = navigator.onLine ? 'Online' : 'Offline';
+}
+init();
+</script>
+</body>
+</html>

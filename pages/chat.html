@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>SMCS — Messages</title>
+<link rel="stylesheet" href="/css/main.css"/>
+<style>
+.chat-layout{display:flex;height:calc(100vh - 64px);overflow:hidden;}
+.contacts-panel{width:300px;border-right:1px solid var(--border);display:flex;flex-direction:column;background:#fff;flex-shrink:0;}
+.contacts-header{padding:20px;border-bottom:1px solid var(--border);}
+.contacts-search{width:100%;padding:9px 14px;border:1.5px solid var(--border);border-radius:9px;font-family:'DM Sans',sans-serif;font-size:0.85rem;outline:none;}
+.contacts-search:focus{border-color:var(--brown);}
+.contacts-list{flex:1;overflow-y:auto;}
+.contact-item{display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer;transition:background 0.15s;border-bottom:1px solid rgba(0,0,0,0.04);}
+.contact-item:hover{background:var(--cream);}
+.contact-item.active{background:rgba(192,98,42,0.07);border-left:3px solid var(--brown);}
+.contact-meta{flex:1;min-width:0;}
+.contact-name{font-weight:600;font-size:0.88rem;color:var(--navy);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.contact-preview{font-size:0.78rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.contact-time{font-size:0.72rem;color:var(--muted);flex-shrink:0;}
+.unread-badge{background:var(--brown);color:#fff;border-radius:50%;width:18px;height:18px;font-size:0.68rem;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+
+.chat-main{flex:1;display:flex;flex-direction:column;min-width:0;}
+.chat-header{padding:16px 24px;border-bottom:1px solid var(--border);background:#fff;display:flex;align-items:center;gap:14px;}
+.chat-header-info{flex:1;}
+.chat-partner-name{font-weight:700;font-size:1rem;color:var(--navy);}
+.chat-partner-role{font-size:0.78rem;color:var(--muted);}
+.typing-indicator{font-size:0.78rem;color:var(--brown);font-style:italic;display:none;}
+
+.messages-area{flex:1;overflow-y:auto;padding:24px;display:flex;flex-direction:column;gap:14px;background:var(--cream);}
+.msg-bubble{max-width:65%;display:flex;flex-direction:column;gap:4px;}
+.msg-bubble.mine{align-self:flex-end;align-items:flex-end;}
+.msg-bubble.theirs{align-self:flex-start;align-items:flex-start;}
+.bubble{padding:11px 16px;border-radius:14px;font-size:0.9rem;line-height:1.55;position:relative;}
+.mine .bubble{background:var(--navy);color:#fff;border-radius:14px 14px 4px 14px;}
+.theirs .bubble{background:#fff;color:var(--text);border:1px solid var(--border);border-radius:14px 14px 14px 4px;}
+.mine .bubble.queued{background:rgba(192,98,42,0.7);}
+.msg-time{font-size:0.7rem;color:var(--muted);}
+.offline-tag{font-size:0.68rem;background:rgba(192,98,42,0.1);color:var(--brown);padding:1px 7px;border-radius:10px;display:inline-block;margin-left:4px;}
+.date-separator{text-align:center;margin:8px 0;}
+.date-sep-text{background:var(--cream2);color:var(--muted);font-size:0.74rem;padding:4px 14px;border-radius:20px;display:inline-block;}
+
+.msg-input-area{padding:16px 24px;background:#fff;border-top:1px solid var(--border);display:flex;gap:12px;align-items:flex-end;}
+.msg-input{flex:1;padding:11px 16px;border:1.5px solid var(--border);border-radius:10px;font-family:'DM Sans',sans-serif;font-size:0.9rem;outline:none;resize:none;max-height:120px;overflow-y:auto;transition:border-color 0.2s;}
+.msg-input:focus{border-color:var(--brown);}
+.send-btn{padding:11px 22px;background:var(--navy);color:#fff;border:none;border-radius:10px;font-family:'DM Sans',sans-serif;font-size:0.88rem;font-weight:600;cursor:pointer;transition:background 0.2s;white-space:nowrap;}
+.send-btn:hover{background:var(--brown);}
+.offline-badge{padding:4px 10px;background:rgba(192,98,42,0.1);color:var(--brown);border-radius:6px;font-size:0.78rem;font-weight:600;display:none;}
+
+.no-chat{flex:1;display:flex;align-items:center;justify-content:center;background:var(--cream);}
+.no-chat-box{text-align:center;}
+.no-chat-box .icon{font-size:3rem;margin-bottom:12px;opacity:0.3;}
+.no-chat-box p{color:var(--muted);font-size:0.9rem;}
+
+.role-tag{padding:2px 8px;border-radius:12px;font-size:0.7rem;font-weight:600;text-transform:capitalize;}
+.role-soldier{background:rgba(30,50,72,0.1);color:var(--navy);}
+.role-commander{background:rgba(192,98,42,0.1);color:var(--brown);}
+.role-family{background:rgba(45,122,79,0.1);color:#2d7a4f;}
+.role-admin{background:rgba(127,140,141,0.15);color:#7f8c8d;}
+</style>
+</head>
+<body>
+<div class="sidebar"></div>
+<div class="main" style="display:flex;flex-direction:column;">
+  <div class="topbar">
+    <div class="topbar-title">Messages</div>
+    <div class="topbar-right">
+      <span id="offline-badge" class="offline-badge">📦 Offline Mode</span>
+      <button class="topbar-btn btn-danger" id="sos-btn" onclick="sendSOSAlert()" style="display:none">🚨 SOS</button>
+    </div>
+  </div>
+  <div class="chat-layout">
+    <div class="contacts-panel">
+      <div class="contacts-header">
+        <input class="contacts-search" placeholder="🔍  Search contacts..." oninput="filterContacts(this.value)"/>
+      </div>
+      <div class="contacts-list" id="contacts-list"><div style="padding:20px;text-align:center;color:var(--muted)">Loading...</div></div>
+    </div>
+    <div class="chat-main" id="chat-main">
+      <div class="no-chat">
+        <div class="no-chat-box">
+          <div class="icon">💬</div>
+          <p>Select a contact to start messaging</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="network-banner"></div>
+<button class="helpbot-btn" id="helpbot-btn">💬</button>
+<div class="helpbot-panel" id="helpbot-panel">
+  <div class="helpbot-header"><div class="helpbot-header-icon">🤖</div><div><h4>SMCS Assistant</h4><p>How can I help?</p></div></div>
+  <div class="helpbot-messages" id="helpbot-messages"><div class="bot-msg">Hello! Ask me about sending messages, offline mode, or anything else.</div></div>
+  <div class="helpbot-chips"><div class="chip">Offline mode</div><div class="chip">How to send message</div><div class="chip">Encryption</div></div>
+  <div class="helpbot-input-wrap"><input class="helpbot-input" id="helpbot-input" placeholder="Ask..."/><button class="helpbot-send" id="helpbot-send">Send</button></div>
+</div>
+<script src="/socket.io/socket.io.js"></script>
+<script src="/js/app.js"></script>
+<script>
+let user = null;
+let allContacts = [];
+let activePartner = null;
+let messages = [];
+let typingTimer = null;
+
+async function init() {
+  user = await requireAuth();
+  if (!user) return;
+  renderSidebar(user, 'chat');
+  initSocket(user.id);
+  await loadUsers();
+  if (user.role === 'soldier' || user.role === 'commander') document.getElementById('sos-btn').style.display='block';
+  loadContacts();
+  setupNetworkStatus();
+
+  // Check URL param
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('to')) setTimeout(() => openChat(params.get('to')), 500);
+
+  document.addEventListener('smcs_message', (e) => {
+    const msg = e.detail;
+    if (activePartner && (msg.from === activePartner.id || msg.to === activePartner.id)) {
+      messages.push(msg);
+      renderMessages();
+    }
+    refreshContactPreviews();
+  });
+  document.addEventListener('smcs_typing', (e) => {
+    if (activePartner && e.detail.from === activePartner.id) {
+      document.getElementById('typing-indicator')?.style && (document.getElementById('typing-indicator').style.display='block');
+      clearTimeout(typingTimer);
+      typingTimer = setTimeout(() => { const t=document.getElementById('typing-indicator'); if(t) t.style.display='none'; }, 2000);
+    }
+  });
+  document.addEventListener('smcs_status', (e) => {
+    const { userId, status } = e.detail;
+    if (activePartner?.id === userId) {
+      const s = document.getElementById('partner-status');
+      if (s) s.textContent = status === 'online' ? '🟢 Online' : '⚫ Offline';
+    }
+    loadContacts();
+  });
+}
+
+function setupNetworkStatus() {
+  const badge = document.getElementById('offline-badge');
+  function update() { badge.style.display = navigator.onLine ? 'none' : 'flex'; }
+  window.addEventListener('online', () => { update(); flushOfflineQueue().then(() => { if(activePartner) loadMessages(activePartner.id); }); });
+  window.addEventListener('offline', update);
+  update();
+}
+
+async function loadContacts() {
+  try {
+    allContacts = await apiFetch('/api/users');
+    renderContacts(allContacts);
+  } catch {}
+}
+
+function renderContacts(contacts) {
+  const el = document.getElementById('contacts-list');
+  if (!contacts.length) { el.innerHTML='<div style="padding:20px;text-align:center;color:var(--muted)">No contacts available</div>'; return; }
+  el.innerHTML = contacts.map(c => `
+    <div class="contact-item ${activePartner?.id===c.id?'active':''}" onclick="openChat('${c.id}')">
+      <div class="avatar avatar-sm ${c.role}">${c.avatar}</div>
+      <div class="contact-meta">
+        <div class="contact-name">${c.name}</div>
+        <div class="contact-preview"><span class="role-tag role-${c.role}">${c.role}</span></div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
+        <span data-user-status="${c.id}" class="${c.status==='online'?'online-dot':'offline-dot'}"></span>
+      </div>
+    </div>`).join('');
+}
+
+function filterContacts(q) {
+  const filtered = allContacts.filter(c => c.name.toLowerCase().includes(q.toLowerCase()) || c.role.includes(q.toLowerCase()));
+  renderContacts(filtered);
+}
+
+async function openChat(partnerId) {
+  activePartner = allContacts.find(u => u.id === partnerId);
+  if (!activePartner) return;
+  // Mark contact active
+  document.querySelectorAll('.contact-item').forEach(el => el.classList.remove('active'));
+  document.querySelector(`[onclick="openChat('${partnerId}')"]`)?.classList.add('active');
+  renderChatArea();
+  await loadMessages(partnerId);
+}
+
+function renderChatArea() {
+  const p = activePartner;
+  document.getElementById('chat-main').innerHTML = `
+    <div class="chat-header">
+      <div class="avatar ${p.role}">${p.avatar}</div>
+      <div class="chat-header-info">
+        <div class="chat-partner-name">${p.name}</div>
+        <div class="chat-partner-role">
+          <span id="partner-status" class="${p.status==='online'?'':''}">
+            <span class="${p.status==='online'?'online-dot':'offline-dot'}"></span> ${p.status==='online'?'Online':'Offline'}
+          </span>
+          &nbsp;·&nbsp; <span class="role-tag role-${p.role}">${p.role}</span>
+          ${p.unit?'&nbsp;·&nbsp;'+p.unit:''}
+        </div>
+        <div class="typing-indicator" id="typing-indicator">${p.name.split(' ')[0]} is typing...</div>
+      </div>
+      <div style="font-size:0.8rem;color:var(--muted)">🔐 Encrypted</div>
+    </div>
+    <div class="messages-area" id="messages-area"></div>
+    <div class="msg-input-area">
+      <textarea class="msg-input" id="msg-input" placeholder="Type a message... (offline messages will be queued)" rows="1" oninput="autoResize(this);emitTyping()" onkeydown="handleKey(event)"></textarea>
+      <button class="send-btn" onclick="doSend()">Send →</button>
+    </div>`;
+}
+
+async function loadMessages(partnerId) {
+  try {
+    messages = await apiFetch(`/api/messages/${partnerId}`);
+    renderMessages();
+  } catch {}
+}
+
+function renderMessages() {
+  const el = document.getElementById('messages-area');
+  if (!el) return;
+  if (!messages.length) {
+    el.innerHTML = '<div class="empty-state"><div class="empty-state-icon">💬</div><p>No messages yet. Say hello!</p></div>';
+    return;
+  }
+  let lastDate = '';
+  el.innerHTML = messages.map(m => {
+    const mine = m.from === user.id;
+    const d = new Date(m.timestamp);
+    const dateStr = d.toLocaleDateString();
+    const dateSep = dateStr !== lastDate ? `<div class="date-separator"><span class="date-sep-text">${dateStr}</span></div>` : '';
+    lastDate = dateStr;
+    return `${dateSep}
+      <div class="msg-bubble ${mine?'mine':'theirs'}">
+        ${!mine?`<div style="font-size:0.74rem;color:var(--muted);margin-bottom:2px">${activePartner?.name?.split(' ')[0]}</div>`:''}
+        <div class="bubble ${m.queued?'queued':''}">
+          ${m.text}
+          ${m.offline||m.queued?'<span class="offline-tag">📦 queued</span>':''}
+        </div>
+        <div class="msg-time">${d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})} ${mine?'·':''} ${mine?(m.read?'✓✓':'✓'):''}</div>
+      </div>`;
+  }).join('');
+  el.scrollTop = el.scrollHeight;
+}
+
+function autoResize(el) {
+  el.style.height='auto'; el.style.height=Math.min(el.scrollHeight,120)+'px';
+}
+
+let typingTimeout;
+function emitTyping() {
+  if (socket && activePartner) {
+    socket.emit('typing', { to: activePartner.id, from: user.id });
+    clearTimeout(typingTimeout);
+    typingTimeout = setTimeout(() => socket.emit('stop_typing', { to: activePartner.id }), 1500);
+  }
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); doSend(); }
+}
+
+async function doSend() {
+  const input = document.getElementById('msg-input');
+  const text = input?.value.trim();
+  if (!text || !activePartner) return;
+  input.value = ''; input.style.height='auto';
+  const msg = await sendMessage(activePartner.id, text, user.role === 'family' ? 'family' : 'military');
+  messages.push({ ...msg, from: user.id, to: activePartner.id });
+  renderMessages();
+}
+
+async function sendSOSAlert() {
+  if (!confirm('Send SOS Emergency Alert?')) return;
+  try {
+    await apiFetch('/api/sos',{method:'POST',body:JSON.stringify({location:user.unit||'Unknown',message:`EMERGENCY from ${user.name}`})});
+    showToast('🚨 SOS Sent','Emergency alert broadcasted','danger');
+  } catch(e) { showToast('Error',e.message,'danger'); }
+}
+
+function refreshContactPreviews() { loadContacts(); }
+
+init();
+</script>
+</body>
+</html>

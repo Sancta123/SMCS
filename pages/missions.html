@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>SMCS — Missions</title>
+<link rel="stylesheet" href="/css/main.css"/>
+<style>
+.missions-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+.mission-card{background:#fff;border:1px solid var(--border);border-radius:14px;overflow:hidden;transition:box-shadow 0.2s;}
+.mission-card:hover{box-shadow:0 8px 28px rgba(0,0,0,0.08);}
+.mission-card-header{padding:20px 22px;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;justify-content:space-between;gap:12px;}
+.mission-card-body{padding:20px 22px;}
+.mission-title{font-weight:700;font-size:1rem;color:var(--navy);margin-bottom:4px;}
+.mission-loc{font-size:0.8rem;color:var(--muted);}
+.mission-desc{font-size:0.88rem;color:var(--muted);line-height:1.6;margin-bottom:16px;}
+.updates-list{display:flex;flex-direction:column;gap:0;}
+.update-item{padding:10px 0;border-bottom:1px solid rgba(0,0,0,0.05);display:flex;gap:10px;}
+.update-item:last-child{border-bottom:none;}
+.update-dot{width:8px;height:8px;border-radius:50%;background:var(--brown);flex-shrink:0;margin-top:6px;}
+.update-text{font-size:0.84rem;color:var(--text);flex:1;}
+.update-by{font-size:0.74rem;color:var(--muted);margin-top:2px;}
+.add-update-box{margin-top:12px;display:flex;gap:8px;}
+.update-input{flex:1;padding:9px 13px;border:1.5px solid var(--border);border-radius:8px;font-family:'DM Sans',sans-serif;font-size:0.85rem;outline:none;}
+.update-input:focus{border-color:var(--brown);}
+.update-btn{padding:9px 16px;background:var(--navy);color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:0.82rem;font-weight:600;white-space:nowrap;}
+.update-btn:hover{background:var(--brown);}
+.filter-bar{display:flex;gap:10px;margin-bottom:24px;flex-wrap:wrap;}
+.filter-btn{padding:7px 18px;border-radius:20px;border:1.5px solid var(--border);background:#fff;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:0.82rem;font-weight:500;color:var(--muted);transition:all 0.15s;}
+.filter-btn.active{background:var(--navy);color:#fff;border-color:var(--navy);}
+.status-select{padding:6px 10px;border:1.5px solid var(--border);border-radius:6px;font-size:0.78rem;font-family:'DM Sans',sans-serif;cursor:pointer;outline:none;}
+</style>
+</head>
+<body>
+<div class="sidebar"></div>
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-title">Missions</div>
+    <div class="topbar-right">
+      <span id="offline-ind" style="display:none;font-size:0.8rem;color:var(--brown)">📡 Offline</span>
+      <button class="topbar-btn btn-navy" id="new-mission-btn" onclick="openMissionModal()" style="display:none">+ New Mission</button>
+      <button class="topbar-btn btn-danger" id="sos-btn" onclick="sendSOSAlert()" style="display:none">🚨 SOS</button>
+    </div>
+  </div>
+  <div class="page-content">
+    <div class="filter-bar">
+      <button class="filter-btn active" onclick="filterMissions('all',this)">All</button>
+      <button class="filter-btn" onclick="filterMissions('active',this)">🟢 Active</button>
+      <button class="filter-btn" onclick="filterMissions('pending',this)">🟡 Pending</button>
+      <button class="filter-btn" onclick="filterMissions('completed',this)">⚫ Completed</button>
+    </div>
+    <div class="missions-grid" id="missions-grid">
+      <div style="grid-column:span 2;text-align:center;padding:60px;color:var(--muted)">Loading missions...</div>
+    </div>
+  </div>
+</div>
+
+<!-- NEW MISSION MODAL -->
+<div class="modal-overlay" id="mission-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeMissionModal()">✕</button>
+    <div class="modal-title">New Mission</div>
+    <div class="form-group"><label class="form-label">Mission Title</label><input class="form-input" id="m-title" placeholder="e.g. Operation Desert Shield"/></div>
+    <div class="form-group"><label class="form-label">Location</label><input class="form-input" id="m-loc" placeholder="e.g. Northern Sector"/></div>
+    <div class="form-group"><label class="form-label">Priority</label>
+      <select class="form-select" id="m-priority"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option></select>
+    </div>
+    <div class="form-group"><label class="form-label">Status</label>
+      <select class="form-select" id="m-status"><option value="pending" selected>Pending</option><option value="active">Active</option></select>
+    </div>
+    <div class="form-group"><label class="form-label">Description</label><textarea class="form-textarea" id="m-desc" placeholder="Mission briefing..."></textarea></div>
+    <button class="topbar-btn btn-navy" style="width:100%;padding:13px;" onclick="createMission()">Create Mission</button>
+  </div>
+</div>
+
+<div class="network-banner"></div>
+<button class="helpbot-btn" id="helpbot-btn">💬</button>
+<div class="helpbot-panel" id="helpbot-panel">
+  <div class="helpbot-header"><div class="helpbot-header-icon">🤖</div><div><h4>SMCS Assistant</h4><p>Mission support</p></div></div>
+  <div class="helpbot-messages" id="helpbot-messages"><div class="bot-msg">Ask me about missions, updates, or SOS alerts.</div></div>
+  <div class="helpbot-chips"><div class="chip">Mission</div><div class="chip">SOS</div><div class="chip">Offline mode</div></div>
+  <div class="helpbot-input-wrap"><input class="helpbot-input" id="helpbot-input" placeholder="Ask..."/><button class="helpbot-send" id="helpbot-send">Send</button></div>
+</div>
+<script src="/socket.io/socket.io.js"></script>
+<script src="/js/app.js"></script>
+<script>
+let user = null;
+let allMissions = [];
+let currentFilter = 'all';
+
+async function init() {
+  user = await requireAuth();
+  if (!user) return;
+  renderSidebar(user, 'missions');
+  initSocket(user.id);
+  if (user.role === 'commander' || user.role === 'admin') {
+    document.getElementById('new-mission-btn').style.display='block';
+  }
+  if (user.role === 'soldier' || user.role === 'commander') {
+    document.getElementById('sos-btn').style.display='block';
+  }
+  loadMissions();
+  setupNetworkWatcher();
+  window.addEventListener('offline', () => { document.getElementById('offline-ind').style.display='block'; });
+  window.addEventListener('online', () => { document.getElementById('offline-ind').style.display='none'; loadMissions(); });
+  document.addEventListener('smcs_mission', () => loadMissions());
+}
+
+async function loadMissions() {
+  try {
+    allMissions = await apiFetch('/api/missions');
+    renderMissions();
+  } catch {}
+}
+
+function filterMissions(status, btn) {
+  currentFilter = status;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderMissions();
+}
+
+function renderMissions() {
+  const filtered = currentFilter === 'all' ? allMissions : allMissions.filter(m => m.status === currentFilter);
+  const el = document.getElementById('missions-grid');
+  if (!filtered.length) {
+    el.innerHTML = `<div style="grid-column:span 2" class="empty-state"><div class="empty-state-icon">🎯</div><p>No ${currentFilter === 'all' ? '' : currentFilter} missions</p></div>`;
+    return;
+  }
+  el.innerHTML = filtered.map(m => `
+    <div class="mission-card fade-in">
+      <div class="mission-card-header">
+        <div>
+          <div class="mission-title">${m.title}</div>
+          <div class="mission-loc">📍 ${m.location}</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
+          <span class="badge badge-${m.status}">${m.status}</span>
+          <span class="badge badge-${m.priority}">${m.priority} priority</span>
+        </div>
+      </div>
+      <div class="mission-card-body">
+        <div class="mission-desc">${m.description}</div>
+        <div style="font-size:0.78rem;font-weight:600;color:var(--navy);margin-bottom:10px;text-transform:uppercase;letter-spacing:0.07em">Updates (${m.updates.length})</div>
+        <div class="updates-list">
+          ${m.updates.length ? m.updates.map(u => `
+            <div class="update-item">
+              <div class="update-dot"></div>
+              <div>
+                <div class="update-text">${u.text}</div>
+                <div class="update-by">— ${u.by} · ${new Date(u.at).toLocaleString()}</div>
+              </div>
+            </div>`).join('') : '<div style="font-size:0.84rem;color:var(--muted)">No updates yet</div>'}
+        </div>
+        <div class="add-update-box">
+          <input class="update-input" id="upd-${m.id}" placeholder="Post an update..."/>
+          ${user?.role === 'commander' || user?.role === 'admin' ? `
+          <select class="status-select" id="st-${m.id}">
+            <option value="">Status...</option>
+            <option value="active">Active</option>
+            <option value="pending">Pending</option>
+            <option value="completed">Completed</option>
+          </select>` : ''}
+          <button class="update-btn" onclick="postUpdate('${m.id}')">Post</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+async function postUpdate(missionId) {
+  const input = document.getElementById(`upd-${missionId}`);
+  const stSel = document.getElementById(`st-${missionId}`);
+  const text = input?.value.trim();
+  if (!text) return;
+  const body = { text };
+  if (stSel?.value) body.status = stSel.value;
+  if (!isOnline) {
+    showToast('📦 Queued', 'Update will be posted when online', 'warning');
+    const q = JSON.parse(localStorage.getItem('smcs_mission_queue')||'[]');
+    q.push({ missionId, body });
+    localStorage.setItem('smcs_mission_queue', JSON.stringify(q));
+    input.value='';
+    return;
+  }
+  try {
+    await apiFetch(`/api/missions/${missionId}/update`,{method:'POST',body:JSON.stringify(body)});
+    input.value=''; if(stSel) stSel.value='';
+    loadMissions();
+    showToast('✅ Update Posted','Mission updated','success');
+  } catch(e) { showToast('Error',e.message,'danger'); }
+}
+
+function openMissionModal() { document.getElementById('mission-modal').classList.add('open'); }
+function closeMissionModal() { document.getElementById('mission-modal').classList.remove('open'); }
+
+async function createMission() {
+  const title=document.getElementById('m-title').value.trim();
+  const location=document.getElementById('m-loc').value.trim();
+  const priority=document.getElementById('m-priority').value;
+  const status=document.getElementById('m-status').value;
+  const description=document.getElementById('m-desc').value.trim();
+  if(!title||!location) { showToast('Missing Fields','Title and location required','danger'); return; }
+  if(!isOnline) { showToast('Offline','Mission will be created when reconnected','warning'); return; }
+  try {
+    await apiFetch('/api/missions',{method:'POST',body:JSON.stringify({title,location,priority,status,description})});
+    closeMissionModal(); loadMissions();
+    showToast('✅ Mission Created',title,'success');
+    document.getElementById('m-title').value=''; document.getElementById('m-loc').value=''; document.getElementById('m-desc').value='';
+  } catch(e) { showToast('Error',e.message,'danger'); }
+}
+
+async function sendSOSAlert() {
+  if (!confirm('Send SOS Emergency Alert?')) return;
+  try {
+    await apiFetch('/api/sos',{method:'POST',body:JSON.stringify({location:user?.unit||'Unknown',message:`EMERGENCY from ${user?.name}`})});
+    showToast('🚨 SOS Sent','Emergency alert broadcasted','danger');
+  } catch(e) { showToast('Error',e.message,'danger'); }
+}
+
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>SMCS — Login</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+:root{--cream:#faf6f1;--cream2:#f3ede4;--brown:#c0622a;--navy:#1e3248;--border:rgba(30,50,72,0.12);--muted:#6b6b6b;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'DM Sans',sans-serif;background:var(--navy);min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#0f1d2e 0%,#1e3248 50%,#2c4a6e 100%);}
+.container{display:grid;grid-template-columns:1fr 1fr;min-height:100vh;width:100%;}
+.left{display:flex;flex-direction:column;justify-content:center;padding:80px 60px;position:relative;overflow:hidden;}
+.left::before{content:'';position:absolute;inset:0;background:url('https://images.unsplash.com/photo-1579912437766-7896df6d3cd3?w=1000&q=70') center/cover;opacity:0.08;}
+.left-content{position:relative;z-index:1;}
+.logo{font-family:'Playfair Display',serif;font-size:2rem;font-weight:700;color:#fff;letter-spacing:0.04em;margin-bottom:8px;}
+.logo span{color:var(--brown);}
+.tagline{color:rgba(255,255,255,0.45);font-size:0.84rem;letter-spacing:0.12em;text-transform:uppercase;margin-bottom:60px;}
+.left h2{font-family:'Playfair Display',serif;font-size:2.4rem;font-weight:700;color:#fff;line-height:1.2;margin-bottom:20px;}
+.left p{color:rgba(255,255,255,0.5);font-size:0.95rem;line-height:1.75;max-width:380px;margin-bottom:48px;}
+.feature{display:flex;align-items:center;gap:14px;margin-bottom:18px;}
+.feat-icon{width:38px;height:38px;border-radius:9px;background:rgba(192,98,42,0.2);border:1px solid rgba(192,98,42,0.3);display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0;}
+.feat-text{color:rgba(255,255,255,0.7);font-size:0.88rem;}
+.right{background:var(--cream);display:flex;flex-direction:column;justify-content:center;padding:60px 60px;}
+.form-box{max-width:400px;width:100%;margin:0 auto;}
+.form-title{font-family:'Playfair Display',serif;font-size:1.8rem;font-weight:700;color:var(--navy);margin-bottom:6px;}
+.form-sub{color:var(--muted);font-size:0.9rem;margin-bottom:32px;}
+.tab-row{display:flex;gap:0;border:1.5px solid var(--border);border-radius:10px;margin-bottom:28px;overflow:hidden;}
+.tab{flex:1;padding:10px;text-align:center;cursor:pointer;font-size:0.85rem;font-weight:500;color:var(--muted);border:none;background:none;transition:all 0.2s;}
+.tab.active{background:var(--navy);color:#fff;}
+.form-group{margin-bottom:16px;}
+label{display:block;font-size:0.82rem;font-weight:600;color:var(--navy);margin-bottom:6px;}
+input,select{width:100%;padding:11px 14px;border-radius:9px;border:1.5px solid var(--border);background:#fff;font-family:'DM Sans',sans-serif;font-size:0.9rem;outline:none;transition:border-color 0.2s,box-shadow 0.2s;}
+input:focus,select:focus{border-color:var(--brown);box-shadow:0 0 0 3px rgba(192,98,42,0.1);}
+.btn-submit{width:100%;padding:13px;background:var(--navy);color:#fff;border:none;border-radius:9px;font-family:'DM Sans',sans-serif;font-size:0.95rem;font-weight:600;cursor:pointer;transition:background 0.2s;margin-top:8px;}
+.btn-submit:hover{background:var(--brown);}
+.demo-box{margin-top:28px;padding:16px;background:#fff;border-radius:10px;border:1.5px solid var(--border);}
+.demo-title{font-size:0.78rem;font-weight:600;color:var(--navy);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:10px;}
+.demo-creds{display:flex;flex-direction:column;gap:6px;}
+.cred-row{display:flex;justify-content:space-between;align-items:center;font-size:0.8rem;color:var(--muted);cursor:pointer;padding:4px 6px;border-radius:5px;transition:background 0.15s;}
+.cred-row:hover{background:rgba(0,0,0,0.04);}
+.cred-role{font-weight:600;color:var(--navy);}
+.error-msg{background:rgba(192,57,43,0.08);border:1px solid rgba(192,57,43,0.2);color:#c0392b;padding:10px 14px;border-radius:8px;font-size:0.84rem;margin-bottom:14px;display:none;}
+@media(max-width:768px){.container{grid-template-columns:1fr;}.left{display:none;}.right{padding:40px 24px;}}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="left">
+    <div class="left-content">
+      <div class="logo">SM<span>CS</span></div>
+      <div class="tagline">Secure Military Communication System</div>
+      <h2>Stay Connected.<br>Stay Secure.</h2>
+      <p>A platform engineered for soldiers to communicate with their families and coordinate missions — without compromising security or reliability.</p>
+      <div class="feature"><div class="feat-icon">🔐</div><div class="feat-text">End-to-end AES/RSA encryption on all communications</div></div>
+      <div class="feature"><div class="feat-icon">📡</div><div class="feat-text">Offline message queue — nothing is ever lost</div></div>
+      <div class="feature"><div class="feat-icon">🚨</div><div class="feat-text">One-tap SOS emergency broadcast to commanders</div></div>
+      <div class="feature"><div class="feat-icon">🎯</div><div class="feat-text">Real-time mission coordination and updates</div></div>
+    </div>
+  </div>
+  <div class="right">
+    <div class="form-box">
+      <div class="form-title">Welcome back</div>
+      <p class="form-sub">Sign in to access your secure dashboard</p>
+      <div class="tab-row">
+        <button class="tab active" onclick="switchTab('login')">Sign In</button>
+        <button class="tab" onclick="switchTab('register')">Register</button>
+      </div>
+
+      <!-- LOGIN FORM -->
+      <div id="login-form">
+        <div class="error-msg" id="login-error"></div>
+        <div class="form-group"><label>Username</label><input type="text" id="login-user" placeholder="Enter username"/></div>
+        <div class="form-group"><label>Password</label><input type="password" id="login-pass" placeholder="Enter password"/></div>
+        <button class="btn-submit" onclick="doLogin()">Sign In →</button>
+      </div>
+
+      <!-- REGISTER FORM -->
+      <div id="register-form" style="display:none">
+        <div class="error-msg" id="reg-error"></div>
+        <div class="form-group"><label>Full Name</label><input type="text" id="reg-name" placeholder="Your full name"/></div>
+        <div class="form-group"><label>Username</label><input type="text" id="reg-user" placeholder="Choose a username"/></div>
+        <div class="form-group"><label>Password</label><input type="password" id="reg-pass" placeholder="Create a password"/></div>
+        <div class="form-group"><label>Role</label>
+          <select id="reg-role">
+            <option value="soldier">Soldier</option>
+            <option value="family">Family Member</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Unit / Squad (optional)</label><input type="text" id="reg-unit" placeholder="e.g. Alpha Squad"/></div>
+        <button class="btn-submit" onclick="doRegister()">Create Account →</button>
+      </div>
+
+      <div class="demo-box">
+        <div class="demo-title">Demo Accounts (click to fill)</div>
+        <div class="demo-creds">
+          <div class="cred-row" onclick="fillCreds('soldier1','password')"><span class="cred-role">Soldier</span><span>soldier1 / password</span></div>
+          <div class="cred-row" onclick="fillCreds('commander1','password')"><span class="cred-role">Commander</span><span>commander1 / password</span></div>
+          <div class="cred-row" onclick="fillCreds('family1','password')"><span class="cred-role">Family</span><span>family1 / password</span></div>
+          <div class="cred-row" onclick="fillCreds('admin','password')"><span class="cred-role">Admin</span><span>admin / password</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+function switchTab(tab) {
+  document.getElementById('login-form').style.display = tab==='login'?'block':'none';
+  document.getElementById('register-form').style.display = tab==='register'?'block':'none';
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', (i===0&&tab==='login')||(i===1&&tab==='register')));
+}
+function fillCreds(u,p) {
+  document.getElementById('login-user').value=u;
+  document.getElementById('login-pass').value=p;
+  switchTab('login');
+}
+async function doLogin() {
+  const username = document.getElementById('login-user').value.trim();
+  const password = document.getElementById('login-pass').value;
+  const errEl = document.getElementById('login-error');
+  errEl.style.display='none';
+  if (!username||!password) { errEl.textContent='Please fill all fields'; errEl.style.display='block'; return; }
+  try {
+    const res = await fetch('/api/auth/login', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({username,password}) });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    localStorage.setItem('smcs_token', data.token);
+    localStorage.setItem('smcs_user', JSON.stringify(data.user));
+    window.location.href = '/dashboard';
+  } catch(e) { errEl.textContent = e.message||'Login failed'; errEl.style.display='block'; }
+}
+async function doRegister() {
+  const name=document.getElementById('reg-name').value.trim();
+  const username=document.getElementById('reg-user').value.trim();
+  const password=document.getElementById('reg-pass').value;
+  const role=document.getElementById('reg-role').value;
+  const unit=document.getElementById('reg-unit').value.trim();
+  const errEl=document.getElementById('reg-error');
+  errEl.style.display='none';
+  if(!name||!username||!password) { errEl.textContent='Please fill required fields'; errEl.style.display='block'; return; }
+  try {
+    const res = await fetch('/api/auth/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,username,password,role,unit})});
+    const data = await res.json();
+    if(!res.ok) throw new Error(data.error);
+    fillCreds(username,password); switchTab('login');
+  } catch(e) { errEl.textContent=e.message||'Registration failed'; errEl.style.display='block'; }
+}
+document.addEventListener('keydown', e => e.key==='Enter' && doLogin());
+if(localStorage.getItem('smcs_token')) window.location.href='/dashboard';
+</script>
+</body>
+</html>
